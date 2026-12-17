@@ -63,7 +63,9 @@ class SingleShotAgent:
         try:
             reply = self.model.chat(SYSTEM_PROMPT, [{"role": "user", "content": prompt}], None)
             usage.add(reply.usage)
-            payload = self._parse(reply.text or json.dumps(reply.tool_arguments))
+            call = reply.first_call
+            fallback = json.dumps(call.arguments) if call is not None else ""
+            payload = self._parse(reply.text or fallback)
         except Exception as exc:
             error = f"{type(exc).__name__}: {exc}"
             payload = {"value": "", "units": "", "support": "model call failed"}

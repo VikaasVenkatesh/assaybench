@@ -57,23 +57,50 @@ class Usage:
 
 
 @dataclass
+class ToolCall:
+    """One tool call the model asked for."""
+
+    name: str
+    arguments: dict[str, Any] = field(default_factory=dict)
+    call_id: str = ""
+
+
+@dataclass
+class ToolOutcome:
+    """What came back from running one tool call."""
+
+    call_id: str
+    text: str
+    is_error: bool = False
+
+
+@dataclass
 class ModelReply:
-    """One model turn: an optional tool call, any text, and usage."""
+    """One model turn: any text, zero or more tool calls, and usage.
+
+    A turn can carry several tool calls: models issue them in parallel by
+    default, and the API requires a ``tool_result`` for every one of them in the
+    next message. Agents must therefore iterate ``tool_calls``, not just read
+    the first.
+    """
 
     text: str = ""
-    tool_name: str | None = None
-    tool_arguments: dict[str, Any] = field(default_factory=dict)
+    tool_calls: list[ToolCall] = field(default_factory=list)
     raw_blocks: Any = None
     """Provider-native content, passed back verbatim on the next turn."""
 
-    tool_call_id: str = ""
     usage: Usage = field(default_factory=Usage)
     stop_reason: str = ""
 
     @property
     def is_tool_call(self) -> bool:
-        """True when the model asked to call a tool."""
-        return self.tool_name is not None
+        """True when the model asked to call at least one tool."""
+        return bool(self.tool_calls)
+
+    @property
+    def first_call(self) -> ToolCall | None:
+        """The first tool call, for agents that only ever expect one."""
+        return self.tool_calls[0] if self.tool_calls else None
 
 
 @runtime_checkable
@@ -91,8 +118,14 @@ class ModelClient(Protocol):
         """Send one request and return the model's reply."""
         ...
 
-    def tool_result_message(self, reply: ModelReply, result_text: str) -> list[dict[str, Any]]:
-        """Return the messages to append after a tool call has been executed."""
+    def tool_result_message(
+        self, reply: ModelReply, outcomes: list[ToolOutcome]
+    ) -> list[dict[str, Any]]:
+        """Return the messages to append once the turn's tool calls are resolved.
+
+        ``outcomes`` must hold one entry per call in ``reply.tool_calls``, in the
+        same order, or the provider will reject the next request.
+        """
         ...
 
     def begin_episode(self) -> None:
@@ -125,4 +158,12 @@ def build_model(spec: str) -> ModelClient:
     raise ValueError(f"unknown model provider {provider!r}; use anthropic:, openai: or fake:")
 
 
-__all__ = ["PRICES_USD_PER_MTOK", "ModelClient", "ModelReply", "Usage", "build_model"]
+__all__ = [
+    "PRICES_USD_PER_MTOK",
+    "ModelClient",
+    "ModelReply",
+    "ToolCall",
+    "ToolOutcome",
+    "Usage",
+    "build_model",
+]

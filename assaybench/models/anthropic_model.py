@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from assaybench.models.base import ModelReply, Usage
+from assaybench.models.base import ModelReply, ToolCall, ToolOutcome, Usage
 
 MAX_TOKENS = 8000
 
@@ -49,17 +49,21 @@ class AnthropicModel:
         response = self._client.messages.create(**kwargs)
 
         text_parts: list[str] = []
-        tool_name: str | None = None
-        tool_arguments: dict[str, Any] = {}
-        tool_call_id = ""
+        tool_calls: list[ToolCall] = []
         for block in response.content:
             if block.type == "text":
                 text_parts.append(block.text)
-            elif block.type == "tool_use" and tool_name is None:
-                tool_name = str(block.name)
+            elif block.type == "tool_use":
+                # Every tool_use block in the turn needs a tool_result next
+                # message, so collect them all rather than just the first.
                 raw_input = block.input
-                tool_arguments = dict(raw_input) if isinstance(raw_input, dict) else {}
-                tool_call_id = str(block.id)
+                tool_calls.append(
+                    ToolCall(
+                        name=str(block.name),
+                        arguments=dict(raw_input) if isinstance(raw_input, dict) else {},
+                        call_id=str(block.id),
+                    )
+                )
 
         usage = Usage(
             input_tokens=int(getattr(response.usage, "input_tokens", 0) or 0),
@@ -68,16 +72,16 @@ class AnthropicModel:
         )
         return ModelReply(
             text="\n".join(text_parts).strip(),
-            tool_name=tool_name,
-            tool_arguments=tool_arguments,
-            tool_call_id=tool_call_id,
+            tool_calls=tool_calls,
             raw_blocks=[block.model_dump() for block in response.content],
             usage=usage,
             stop_reason=str(response.stop_reason or ""),
         )
 
-    def tool_result_message(self, reply: ModelReply, result_text: str) -> list[dict[str, Any]]:
-        """Append the assistant turn verbatim, then the tool result."""
+    def tool_result_message(
+        self, reply: ModelReply, outcomes: list[ToolOutcome]
+    ) -> list[dict[str, Any]]:
+        """Append the assistant turn verbatim, then one tool_result per call."""
         return [
             {"role": "assistant", "content": reply.raw_blocks},
             {
@@ -85,9 +89,11 @@ class AnthropicModel:
                 "content": [
                     {
                         "type": "tool_result",
-                        "tool_use_id": reply.tool_call_id,
-                        "content": result_text,
+                        "tool_use_id": outcome.call_id,
+                        "content": outcome.text,
+                        **({"is_error": True} if outcome.is_error else {}),
                     }
+                    for outcome in outcomes
                 ],
             },
         ]

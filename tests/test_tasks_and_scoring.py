@@ -261,3 +261,66 @@ class TestConfig:
         path = tmp_path / "config.json"
         path.write_text(json.dumps({"grounding_bonus": 0.25}), encoding="utf-8")
         assert EnvConfig.load(path).grounding_bonus == 0.25
+
+
+@requires_snapshot
+class TestParallelToolCalls:
+    """Regression tests for a real failure.
+
+    claude-haiku-5-5 issued several tool_use blocks in one turn. The first
+    version of ReActAgent ran only the first and returned one tool_result, so the
+    next request failed with "tool_use ids were found without tool_result blocks
+    immediately after" and 26 of 33 episodes died. These tests pin the contract.
+    """
+
+    def test_every_call_in_a_turn_is_executed(self) -> None:
+        env = make_env(EnvConfig(max_steps=10))
+        model = FakeModel(
+            script=[
+                [
+                    ("search_targets", {"query": "EGFR"}),
+                    ("query_table", {"filter": "target_chembl_id == 'CHEMBL203'", "page": 1}),
+                    ("note", {"text": "three calls in one turn"}),
+                ],
+                ("answer", {"value": "unsupported", "support": "done"}),
+            ]
+        )
+        result = build_agent("react", model).run_episode(env, "deadend_solubility", seed=0)
+        assert result.steps == 4
+        tools = [event.get("tool") for event in result.events if event.get("kind") != "reset"]
+        assert tools == ["search_targets", "query_table", "note", "answer"]
+
+    def test_one_outcome_is_returned_per_call(self) -> None:
+        """The provider rejects the next request unless the counts match."""
+        from assaybench.models.anthropic_model import AnthropicModel
+        from assaybench.models.base import ModelReply, ToolCall, ToolOutcome
+
+        reply = ModelReply(
+            tool_calls=[ToolCall("note", {}, "id-1"), ToolCall("note", {}, "id-2")],
+            raw_blocks=[{"type": "tool_use", "id": "id-1"}, {"type": "tool_use", "id": "id-2"}],
+        )
+        outcomes = [ToolOutcome("id-1", "first"), ToolOutcome("id-2", "second", is_error=True)]
+        messages = AnthropicModel.tool_result_message(None, reply, outcomes)  # type: ignore[arg-type]
+
+        assert messages[0]["role"] == "assistant"
+        results = messages[1]["content"]
+        assert [block["tool_use_id"] for block in results] == ["id-1", "id-2"]
+        assert all(block["type"] == "tool_result" for block in results)
+        assert results[1]["is_error"] is True
+        assert "is_error" not in results[0]
+
+    def test_calls_after_the_episode_ends_still_get_a_result(self) -> None:
+        env = make_env(EnvConfig(max_steps=10))
+        model = FakeModel(
+            script=[
+                [
+                    ("answer", {"value": "unsupported", "support": "early"}),
+                    ("query_table", {"filter": "", "page": 1}),
+                ]
+            ]
+        )
+        result = build_agent("react", model).run_episode(env, "deadend_solubility", seed=0)
+        assert result.answered
+        assert result.answer_correct is True
+        # The answer ended the episode, so the second call was never executed.
+        assert result.steps == 1

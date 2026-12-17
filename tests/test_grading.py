@@ -150,3 +150,41 @@ class TestGrounding:
     def test_partial_overlap_passes_under_a_relaxed_threshold(self) -> None:
         passed, _ = grounding_check(["CHEMBL1", "CHEMBL9"], frozenset({"CHEMBL1"}), 0.5)
         assert passed
+
+
+class TestGroundingIdentifierParsing:
+    """Regression tests for a flaw found while reading a real run.
+
+    The agents wrote prose into `support`. Because bare integers counted as
+    activity ids, "EGFR (CHEMBL203): 1069 rows, of which 256 censored" parsed as
+    several id citations; most failed the seen-in-tools test and some matched a
+    real activity id by coincidence, so the grounding rate measured noise.
+    """
+
+    def test_numbers_in_prose_are_not_citations(self) -> None:
+        support = "Rows with type IC50: EGFR 1069 rows, of which 256 are censored"
+        passed, reason = grounding_check(support, frozenset({"256", "1069"}), 1.0)
+        assert not passed
+        assert "no ChEMBL identifiers" in reason
+
+    def test_chembl_ids_in_prose_are_still_citations(self) -> None:
+        passed, _ = grounding_check(
+            "derived from CHEMBL68920 and CHEMBL53711",
+            frozenset({"CHEMBL68920", "CHEMBL53711"}),
+            1.0,
+        )
+        assert passed
+
+    def test_activity_ids_count_when_given_as_a_list(self) -> None:
+        passed, reason = grounding_check(["191437", "126489"], frozenset({"191437", "126489"}), 1.0)
+        assert passed
+        assert "2/2" in reason
+
+    def test_an_invented_activity_id_in_a_list_still_fails(self) -> None:
+        passed, _ = grounding_check(["191437", "999999999"], frozenset({"191437"}), 1.0)
+        assert not passed
+
+    def test_a_number_in_prose_cannot_pass_by_coincidence(self) -> None:
+        """The exact failure mode: a row count that happens to be a seen id."""
+        passed, _ = grounding_check("the median is over 916 rows", frozenset({"916"}), 1.0)
+        assert not passed

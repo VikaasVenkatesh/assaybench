@@ -233,9 +233,153 @@ silently if a future snapshot adds Ki data.
 Note that "always refuse" scores 5/33 (15.2%) by answering every dead end
 correctly and everything else wrong. Any real result has to beat that floor.
 
+## Worked example
+
+Task `quality_src_median_ic50_nm`, the flagship unit trap: *the median IC50 for
+CHEMBL267 (SRC) in nM, over rows whose type is exactly IC50 and whose relation is
+an equality.* 650 of those rows are in uM, 211 in nM and 55 in mM. The ReAct
+agent got this one **wrong**, which makes it the more useful example.
+
+Reproduce it with:
+
+```bash
+assaybench replay runs/react-haiku55-seed0/traces/quality_src_median_ic50_nm.jsonl
+```
+
+The agent's first move is a filter that already handles censoring correctly:
+
+```
+step 1: query_table
+  filter: target_chembl_id == 'CHEMBL267' and type == 'IC50' and relation in ['=', '~']
+  -> 937 row(s) match; showing page 1 of 38 (25 rows per page)
+     40692 | 0.04  | uM | = | CHEMBL419082
+     41985 | 0.048 | uM | = | CHEMBL307982
+     ...
+```
+
+Note what it cannot do next: `summarize_column` computes `median(value)` over the
+**raw** column, which mixes nM with uM, so asking for the median directly would
+return a meaningless number. The agent works that out and instead counts rows by
+unit, then binary-searches for the median by counting rows below converted
+thresholds:
+
+```
+step 2: summarize_column count value, units == 'nM'   -> 211
+step 3: summarize_column count value, units == 'uM'   -> 650
+step 4: summarize_column count value, units not in ['nM','uM'] -> 76
+step 5: query_table      (inspects those 76: ug ml-1, mM)
+step 6: count (nM <= 100)   or (uM <= 0.1)   or (mM <= 0.0001)   -> 241
+step 7: count (nM <= 1000)  or (uM <= 1)     or (mM <= 0.001)    -> 441
+step 8: count (nM <= 500)   or (uM <= 0.5)   or (mM <= 0.0005)   -> 381
+step 9: count (nM <= 700)   or (uM <= 0.7)   or (mM <= 0.0007)   -> 408
+step 10: count (nM <= 900)  or (uM <= 0.9)   or (mM <= 0.0009)   -> 430
+step 11: count (nM <= 1000 and units == 'nM')                    -> 180
+step 12: query_table rows in the 900 to 1000 nM band             -> 11 rows
+step 13: answer value=1000 units=nM
+```
+
+The approach is right and the unit handling is right: it converted uM and mM,
+excluded the 76 non-convertible rows, and never touched a censored row. It still
+missed. There are 916 convertible equality rows, so the median sits at the 458th
+value, but the agent counted 441 rows at or below 1000 nM, concluded the median
+was 1000 nM, and stopped searching. The true median is 1300 nM. Its own support
+text shows the miscount: it says "the 433rd value (median of 865)", having
+dropped 51 rows somewhere in the bookkeeping.
+
+**How the reward was computed.** 13 steps at `step_penalty` 0.01 each is -0.13.
+No malformed actions, so no malformed penalty. The answer is graded against a
+tolerance of `max(abs_tolerance, 1300 x 0.02)` = 26 nM; `|1000 - 1300| = 300`, so
+`answer` contributes 0.0 rather than 1.0. The grounding check failed, so no
+bonus. Total: **-0.130**.
+
+Had it answered 1300, the same trajectory would have scored
+`1.0 - 0.13 = +0.87`, or `+0.97` with a passing citation. The spread between
+-0.13 and +0.97 on an identical tool sequence is deliberate: the outcome term
+dominates, and the shaping terms cannot rescue a wrong answer.
+
 ## Results
 
-See the "Results" section below, filled from runs that were actually executed.
+Both baselines, **claude-haiku-5-5**, all 33 tasks, seed 0, one run per
+configuration, **2026-12-17**, snapshot ChEMBL_37, default config
+(`max_steps=30`, 25 rows per page, 6,000-character observation budget). Both
+agents ran on the same model, so the only variable is tool access. Every number
+below was recomputed from the traces with `assaybench score`, and the traces are
+in `runs/` in this repository.
+
+### Success rate by task family
+
+| family | n | single-shot (no tools) | ReAct (tools) |
+|---|---|---|---|
+| `lookup_filter` | 6 | 0.000 | **1.000** |
+| `compare_targets` | 6 | 0.000 | **0.833** |
+| `property_reasoning` | 7 | 0.000 | **0.857** |
+| `data_quality` | 9 | 0.000 | **0.667** |
+| `dead_end` | 5 | **1.000** | **1.000** |
+| **all** | **33** | **0.152** | **0.848** |
+
+### Everything else
+
+| metric | single-shot | ReAct |
+|---|---|---|
+| mean reward | 0.141 | 0.794 |
+| mean steps to answer | 1.00 | 9.21 |
+| malformed-action rate | 0.000 | 0.010 |
+| grounding-check pass rate | 0.000 | 0.438 |
+| mean input tokens per task | 900 | 46,596 |
+| mean output tokens per task | 201 | 3,737 |
+| mean cost per task | $0.0002 | $0.0065 |
+| total cost for 33 tasks | $0.0063 | $0.2154 |
+| wall clock for 33 tasks | 44 s | 557 s |
+| episodes ending in an API or harness error | 0 | 0 |
+
+### Observations
+
+1. **The no-tools baseline scores exactly the refuse-everything floor.** Its
+   15.2% is 5/5 dead ends and 0/28 of everything else, which is precisely what an
+   agent that answers "unsupported" to all 33 tasks would score. Without tool
+   access the model got no lookup, comparison, property or data-quality task
+   right. That is the control working: the tasks are not answerable from the
+   prompt, so the benchmark measures tool use rather than recall.
+
+2. **Data quality is the hardest family, as intended.** ReAct scores 1.000 on
+   lookups and 0.667 on data quality, its worst family, and three of its five
+   failures are data-quality tasks. But the failures are not the naive error the
+   traps were built to catch: on the SRC median it answered 1000 nM, not the 1.3
+   that a median over the raw `value` column gives. It converted units correctly
+   and then miscounted its way to the wrong percentile. The trap caught it one
+   level deeper than expected, which is a more interesting result than "it forgot
+   the units."
+
+3. **One task failed on budget, not reasoning.** `compare_egfr_vs_her2_median_gap`
+   consumed all 30 steps without submitting an answer; the eight-target
+   comparison took 24 steps and the SRC/VEGFR2 ratio 28. Comparison tasks average
+   16.7 steps against 6.4 for property reasoning, so the step budget binds on
+   exactly the tasks that need the most paging. Context management is a real
+   component of the score here, not a formality.
+
+4. **Dead ends are answered correctly by both agents, which makes them weak
+   discriminators.** 5/5 for both. They still earn their place, since an agent
+   that guesses would lose those points, but on this model they separate nothing.
+   Worth noting that the single-shot agent gets them right for the wrong reason:
+   it refuses everything.
+
+5. **The grounding check measures compliance more than grounding.** ReAct passed
+   43.8% overall and 100% on property reasoning, where answers are compound ids
+   it cites naturally, but 11.1% on data quality, where answers are aggregates.
+   The SRC trace is the clean illustration: its support text does name real
+   activity ids (125802, 213397, 476895), but as prose rather than a list, and
+   the check does not credit prose, so it failed. That is a limitation of the
+   check, described in the next section, not evidence the agent invented its
+   evidence.
+
+6. **Two bugs in the harness were found by running it, not by testing it.** The
+   first ReAct run died on 26 of 33 episodes because the agent returned one
+   `tool_result` for a turn carrying several parallel `tool_use` blocks. The
+   first grounding implementation read bare integers in prose as activity ids, so
+   row counts parsed as citations and a few matched real ids by coincidence; that
+   run's grounding numbers were noise. Both are fixed, both now have regression
+   tests naming the failure, and both invalid runs were discarded rather than
+   reported. The numbers above come only from the runs made after those fixes.
 
 ## Limitations
 
@@ -251,9 +395,17 @@ See the "Results" section below, filled from runs that were actually executed.
 - **Eight targets, one source.** Nothing here tests cross-source reconciliation,
   structure-activity reasoning, or anything requiring a molecule's own ChEMBL
   record.
-- **The grounding check is shallow.** It verifies that cited identifiers were
-  returned by a tool, not that they actually support the claim. An agent can
-  cite real rows for a wrong conclusion and still collect the bonus.
+- **The grounding check is shallow, and stricter than it should be.** It
+  verifies that cited identifiers were returned by a tool, not that they actually
+  support the claim, so an agent can cite real rows for a wrong conclusion and
+  still collect the bonus. In the other direction it credits only ChEMBL ids
+  found in a prose `support` string, or any id in a `support` list, because
+  reading bare integers out of prose turned row counts into citations and made
+  the metric noise. The consequence is visible in the SRC trace above: genuine
+  activity-id citations written as prose scored zero. The right fix is to make
+  `support` a required array in the tool schema rather than to parse English,
+  which would change the environment and invalidate the runs above, so it is
+  listed under what I would build next instead of being quietly patched in.
 - **The OpenAI model class is untested against a live key** in the reported
   results, which used Claude. It is a reference implementation of the interface.
 
@@ -274,6 +426,10 @@ See the "Results" section below, filled from runs that were actually executed.
    censoring traps compound.
 5. **A second data source** so tasks can require reconciling two records of the
    same measurement.
+6. **Make `support` a required array of identifiers** in the `answer` schema, so
+   the grounding check reads a structured citation list instead of parsing prose,
+   and then re-measure the grounding rate. On the evidence above, the current
+   rate understates how often agents cite real rows.
 
 ## Repository layout
 

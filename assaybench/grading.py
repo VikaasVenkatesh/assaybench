@@ -60,24 +60,42 @@ def _looks_unsupported(value: Any) -> bool:
     return any(token in text for token in UNSUPPORTED_TOKENS)
 
 
-#: A citable identifier: a ChEMBL id, or a bare activity id. The optional letters
-#: after CHEMBL keep the synthetic ids used in the tests citable too.
-_IDENTIFIER_RE = re.compile(r"^(?:CHEMBL[A-Z]*\d+|\d+)$", re.IGNORECASE)
+#: A ChEMBL id. The optional letters after CHEMBL keep the synthetic ids used in
+#: the tests citable too.
+_CHEMBL_ID_RE = re.compile(r"^CHEMBL[A-Z]*\d+$", re.IGNORECASE)
+
+#: A bare activity id. Only recognised when the agent gave support as an explicit
+#: list; inside a prose sentence a bare number is far more likely to be a row
+#: count or a potency than a citation.
+_ACTIVITY_ID_RE = re.compile(r"^\d+$")
 
 
 def _normalise_ids(value: Any) -> frozenset[str] | None:
-    """Extract ChEMBL ids and bare activity ids, ignoring surrounding prose."""
+    """Extract the identifiers cited in ``value``.
+
+    A string is treated as prose: only ChEMBL ids are taken from it. A list is
+    treated as a deliberate citation list, so bare activity ids count there too.
+    Without that split, a sentence like "1069 of 1200 rows are censored" parses
+    as four activity-id citations, three of which then fail the seen-in-tools
+    test and one of which may pass by coincidence. That made the grounding rate
+    noise rather than a measurement.
+    """
     if isinstance(value, str):
         parts = re.split(r"[\s,;]+", value.strip())
+        numeric_ok = False
     elif isinstance(value, list | tuple | set | frozenset):
         parts = [str(item) for item in value]
+        numeric_ok = True
     else:
         return None
-    cleaned = {
-        part.strip().strip(".()[]").upper()
-        for part in parts
-        if part and _IDENTIFIER_RE.match(part.strip().strip(".()[]"))
-    }
+
+    cleaned: set[str] = set()
+    for part in parts:
+        token = part.strip().strip(".,()[]").upper()
+        if not token:
+            continue
+        if _CHEMBL_ID_RE.match(token) or (numeric_ok and _ACTIVITY_ID_RE.match(token)):
+            cleaned.add(token)
     return frozenset(cleaned)
 
 

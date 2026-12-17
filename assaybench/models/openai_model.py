@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from assaybench.models.base import ModelReply, Usage
+from assaybench.models.base import ModelReply, ToolCall, ToolOutcome, Usage
 
 MAX_TOKENS = 8000
 
@@ -67,19 +67,16 @@ class OpenAIModel:
         choice = response.choices[0]
         message = choice.message
 
-        tool_name: str | None = None
-        tool_arguments: dict[str, Any] = {}
-        tool_call_id = ""
-        calls = getattr(message, "tool_calls", None) or []
-        if calls:
-            call = calls[0]
-            tool_name = call.function.name
-            tool_call_id = call.id
+        tool_calls: list[ToolCall] = []
+        for call in getattr(message, "tool_calls", None) or []:
             try:
                 parsed = json.loads(call.function.arguments or "{}")
-                tool_arguments = parsed if isinstance(parsed, dict) else {}
+                arguments = parsed if isinstance(parsed, dict) else {}
             except json.JSONDecodeError:
-                tool_arguments = {}
+                arguments = {}
+            tool_calls.append(
+                ToolCall(name=call.function.name, arguments=arguments, call_id=call.id)
+            )
 
         usage_obj = response.usage
         usage = Usage(
@@ -89,19 +86,22 @@ class OpenAIModel:
         )
         return ModelReply(
             text=(message.content or "").strip(),
-            tool_name=tool_name,
-            tool_arguments=tool_arguments,
-            tool_call_id=tool_call_id,
+            tool_calls=tool_calls,
             raw_blocks=message.model_dump(),
             usage=usage,
             stop_reason=str(choice.finish_reason or ""),
         )
 
-    def tool_result_message(self, reply: ModelReply, result_text: str) -> list[dict[str, Any]]:
-        """Append the assistant turn, then the tool result message."""
+    def tool_result_message(
+        self, reply: ModelReply, outcomes: list[ToolOutcome]
+    ) -> list[dict[str, Any]]:
+        """Append the assistant turn, then one tool message per call."""
         return [
             reply.raw_blocks,
-            {"role": "tool", "tool_call_id": reply.tool_call_id, "content": result_text},
+            *(
+                {"role": "tool", "tool_call_id": outcome.call_id, "content": outcome.text}
+                for outcome in outcomes
+            ),
         ]
 
 
