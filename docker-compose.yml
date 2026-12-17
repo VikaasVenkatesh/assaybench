@@ -1,0 +1,9 @@
+services:
+  assaybench:
+    build: .
+    environment:
+      # Only needed for runs against a real model. Leave unset for the fake one.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - ./runs:/app/runs

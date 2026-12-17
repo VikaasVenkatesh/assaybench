@@ -1,0 +1,9 @@
+target_chembl_id,pref_name,organism,target_type,n_activities,n_assays
+CHEMBL1824,Receptor tyrosine-protein kinase erbB-2,Homo sapiens,SINGLE PROTEIN,1200,126
+CHEMBL203,Epidermal growth factor receptor,Homo sapiens,SINGLE PROTEIN,1200,105
+CHEMBL204,Prothrombin,Homo sapiens,SINGLE PROTEIN,1200,116
+CHEMBL220,Acetylcholinesterase,Homo sapiens,SINGLE PROTEIN,1200,190
+CHEMBL233,Mu-type opioid receptor,Homo sapiens,SINGLE PROTEIN,1200,159
+CHEMBL240,Voltage-gated inwardly rectifying potassium channel KCNH2,Homo sapiens,SINGLE PROTEIN,1200,148
+CHEMBL267,Proto-oncogene tyrosine-protein kinase Src,Homo sapiens,SINGLE PROTEIN,1200,104
+CHEMBL279,Vascular endothelial growth factor receptor 2,Homo sapiens,SINGLE PROTEIN,1200,109

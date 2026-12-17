@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Format
+        run: ruff format --check .
+
+      - name: Types
+        run: mypy assaybench tasks tests
+
+      - name: Tests
+        run: pytest -q
+
+      - name: Ground truth is reproducible from the committed snapshot
+        run: |
+          cp tasks/ground_truth.json /tmp/ground_truth.committed.json
+          assaybench build-truth
+          diff -u /tmp/ground_truth.committed.json tasks/ground_truth.json
+
+      - name: Full loop runs offline with the fake model
+        run: |
+          assaybench run --agent react --model fake:deterministic --tasks all --seed 0 --out /tmp/ci-run
+          assaybench score /tmp/ci-run
+          assaybench replay /tmp/ci-run/traces/deadend_solubility.jsonl | head -40

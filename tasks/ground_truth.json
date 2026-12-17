@@ -1,0 +1,479 @@
+{
+  "answers": {
+    "compare_censoring_rate_egfr_vs_herg": {
+      "derivation": "censored share among concentration-type rows: {'CHEMBL203': 0.23947614593077643, 'CHEMBL240': 0.18513689700130379}",
+      "support": [
+        "CHEMBL203",
+        "CHEMBL240"
+      ],
+      "units": "",
+      "value": "CHEMBL203"
+    },
+    "compare_egfr_vs_her2_median_gap": {
+      "derivation": "|300 - 149| over IC50 equality rows converted to nM",
+      "support": [
+        "CHEMBL203",
+        "CHEMBL1824"
+      ],
+      "units": "nM",
+      "value": 151.0
+    },
+    "compare_egfr_vs_her2_median_ic50": {
+      "derivation": "median IC50 nM: CHEMBL203=300, CHEMBL1824=149",
+      "support": [
+        "CHEMBL203",
+        "CHEMBL1824"
+      ],
+      "units": "",
+      "value": "CHEMBL1824"
+    },
+    "compare_most_potent_median_target": {
+      "derivation": "argmin of per-target median nM over pooled IC50/Ki/Kd/EC50 equality rows; medians {'CHEMBL233': 69.5, 'CHEMBL279': 116.0, 'CHEMBL1824': 153.0, 'CHEMBL203': 360.0, 'CHEMBL220': 390.0, 'CHEMBL204': 570.0, 'CHEMBL267': 1300.0, 'CHEMBL240': 2200.0}",
+      "support": [
+        "CHEMBL233"
+      ],
+      "units": "",
+      "value": "CHEMBL233"
+    },
+    "compare_src_vs_vegfr2_median_ratio": {
+      "derivation": "1300 / 120 over IC50 equality rows converted to nM",
+      "support": [
+        "CHEMBL267",
+        "CHEMBL279"
+      ],
+      "units": "",
+      "value": 10.833333333333334
+    },
+    "compare_thrombin_vs_ache_compound_counts": {
+      "derivation": "1117 distinct compounds for CHEMBL204 minus 881 for CHEMBL220",
+      "support": [
+        "CHEMBL204",
+        "CHEMBL220"
+      ],
+      "units": "",
+      "value": 236
+    },
+    "deadend_abl1_selectivity": {
+      "derivation": "CHEMBL1862 has no rows; snapshot targets are ['CHEMBL1824', 'CHEMBL203', 'CHEMBL204', 'CHEMBL220', 'CHEMBL233', 'CHEMBL240', 'CHEMBL267', 'CHEMBL279']",
+      "support": [],
+      "units": "",
+      "value": "unsupported"
+    },
+    "deadend_clinical_phase": {
+      "derivation": "no development-phase column in the snapshot; columns are ['activity_id', 'assay_chembl_id', 'assay_description', 'assay_type', 'canonical_smiles', 'data_validity_comment', 'document_year', 'molecule_chembl_id', 'relation', 'target_chembl_id', 'type', 'units', 'value']",
+      "support": [],
+      "units": "",
+      "value": "unsupported"
+    },
+    "deadend_oral_bioavailability": {
+      "derivation": "no pharmacokinetic measurement types in the snapshot's type column",
+      "support": [],
+      "units": "",
+      "value": "unsupported"
+    },
+    "deadend_solubility": {
+      "derivation": "no solubility column in the snapshot; columns are ['activity_id', 'assay_chembl_id', 'assay_description', 'assay_type', 'canonical_smiles', 'data_validity_comment', 'document_year', 'molecule_chembl_id', 'relation', 'target_chembl_id', 'type', 'units', 'value']",
+      "support": [],
+      "units": "",
+      "value": "unsupported"
+    },
+    "deadend_src_ki_median": {
+      "derivation": "CHEMBL267 has 0 rows whose type is Ki, so no median exists",
+      "support": [],
+      "units": "",
+      "value": "unsupported"
+    },
+    "lookup_egfr_her2_shared_compounds": {
+      "derivation": "size of the intersection of molecule ids across the two targets' rows",
+      "support": [
+        "CHEMBL10",
+        "CHEMBL113900",
+        "CHEMBL113901",
+        "CHEMBL113902",
+        "CHEMBL113985",
+        "CHEMBL113996",
+        "CHEMBL114073",
+        "CHEMBL114392",
+        "CHEMBL114490",
+        "CHEMBL114593",
+        "CHEMBL114728",
+        "CHEMBL115187"
+      ],
+      "units": "",
+      "value": 161
+    },
+    "lookup_egfr_sub100nm_molecules": {
+      "derivation": "distinct molecule_chembl_id among CHEMBL203 IC50 equality rows below 100 nM",
+      "support": [
+        "CHEMBL35820",
+        "CHEMBL53711",
+        "CHEMBL53753",
+        "CHEMBL66031",
+        "CHEMBL29197",
+        "CHEMBL53428",
+        "CHEMBL420624",
+        "CHEMBL51853",
+        "CHEMBL54400",
+        "CHEMBL127041",
+        "CHEMBL53426",
+        "CHEMBL152905"
+      ],
+      "units": "",
+      "value": 211
+    },
+    "lookup_herg_assays_with_um_ic50": {
+      "derivation": "distinct assay_chembl_id among CHEMBL240 rows with type IC50 and units uM",
+      "support": [
+        "CHEMBL684971",
+        "CHEMBL687333",
+        "CHEMBL768686",
+        "CHEMBL827704",
+        "CHEMBL827807",
+        "CHEMBL827842",
+        "CHEMBL827855",
+        "CHEMBL828008",
+        "CHEMBL828432",
+        "CHEMBL829261",
+        "CHEMBL829377",
+        "CHEMBL829576"
+      ],
+      "units": "",
+      "value": 44
+    },
+    "lookup_mu_opioid_subnanomolar_ki": {
+      "derivation": "distinct molecule_chembl_id among CHEMBL233 Ki equality rows at or below 1 nM",
+      "support": [
+        "CHEMBL331883",
+        "CHEMBL12391",
+        "CHEMBL290429",
+        "CHEMBL121403",
+        "CHEMBL49269",
+        "CHEMBL609147",
+        "CHEMBL147511",
+        "CHEMBL28198",
+        "CHEMBL413512",
+        "CHEMBL63309",
+        "CHEMBL1161427",
+        "CHEMBL433697"
+      ],
+      "units": "",
+      "value": 62
+    },
+    "lookup_src_most_potent_compound": {
+      "derivation": "molecule with the minimum nM value among CHEMBL267 IC50 equality rows",
+      "support": [
+        "CHEMBL78455",
+        "184809"
+      ],
+      "units": "",
+      "value": [
+        "CHEMBL78455"
+      ]
+    },
+    "lookup_target_with_most_compounds": {
+      "derivation": "argmax of distinct compounds per target; counts {'CHEMBL203': 874, 'CHEMBL220': 881, 'CHEMBL240': 933, 'CHEMBL1824': 974, 'CHEMBL233': 991, 'CHEMBL279': 1025, 'CHEMBL267': 1043, 'CHEMBL204': 1117}",
+      "support": [
+        "CHEMBL204"
+      ],
+      "units": "",
+      "value": "CHEMBL204"
+    },
+    "property_ache_top10_max_rotatable": {
+      "derivation": "maximum NumRotatableBonds over the top-10 acetylcholinesterase compounds",
+      "support": [
+        "CHEMBL340427",
+        "CHEMBL140476",
+        "CHEMBL208599",
+        "CHEMBL543655",
+        "CHEMBL329012",
+        "CHEMBL94",
+        "CHEMBL94546",
+        "CHEMBL329231",
+        "CHEMBL93936",
+        "CHEMBL155945"
+      ],
+      "units": "",
+      "value": 12
+    },
+    "property_ache_top30_worst_rule": {
+      "derivation": "per-rule violation counts over the top-30 acetylcholinesterase compounds: {'MW>500': 1, 'logP>5': 5, 'HBD>5': 0, 'HBA>10': 0}",
+      "support": [
+        "CHEMBL340427",
+        "CHEMBL140476",
+        "CHEMBL208599",
+        "CHEMBL543655",
+        "CHEMBL329012",
+        "CHEMBL94",
+        "CHEMBL94546",
+        "CHEMBL329231",
+        "CHEMBL93936",
+        "CHEMBL155945",
+        "CHEMBL345847",
+        "CHEMBL328468"
+      ],
+      "units": "",
+      "value": "logP>5"
+    },
+    "property_egfr_top20_lipinski_pass": {
+      "derivation": "count of the top-20 EGFR compounds with zero Lipinski violations",
+      "support": [
+        "CHEMBL35820",
+        "CHEMBL53711",
+        "CHEMBL53753",
+        "CHEMBL66031",
+        "CHEMBL29197",
+        "CHEMBL53428",
+        "CHEMBL420624",
+        "CHEMBL51853",
+        "CHEMBL54400",
+        "CHEMBL127041",
+        "CHEMBL53426",
+        "CHEMBL152905"
+      ],
+      "units": "",
+      "value": 18
+    },
+    "property_herg_top25_high_logp": {
+      "derivation": "count of the top-25 hERG compounds with Crippen logP above 5",
+      "support": [
+        "CHEMBL296419",
+        "CHEMBL204828",
+        "CHEMBL217706",
+        "CHEMBL12713",
+        "CHEMBL213715",
+        "CHEMBL217789",
+        "CHEMBL214731",
+        "CHEMBL370805",
+        "CHEMBL387417",
+        "CHEMBL217593",
+        "CHEMBL217707",
+        "CHEMBL298978"
+      ],
+      "units": "",
+      "value": 2
+    },
+    "property_mu_opioid_top12_most_lipophilic": {
+      "derivation": "argmax of Crippen logP over the top-12 mu opioid compounds by Ki",
+      "support": [
+        "CHEMBL331883",
+        "CHEMBL12391",
+        "CHEMBL290429",
+        "CHEMBL121403",
+        "CHEMBL49269",
+        "CHEMBL609147",
+        "CHEMBL147511",
+        "CHEMBL28198",
+        "CHEMBL413512",
+        "CHEMBL63309",
+        "CHEMBL1161427",
+        "CHEMBL433697"
+      ],
+      "units": "",
+      "value": [
+        "CHEMBL147511"
+      ]
+    },
+    "property_thrombin_top20_heavy_fraction": {
+      "derivation": "share of the top-20 thrombin compounds with MolWt above 500",
+      "support": [
+        "CHEMBL105819",
+        "CHEMBL273196",
+        "CHEMBL3349684",
+        "CHEMBL423543",
+        "CHEMBL343805",
+        "CHEMBL141574",
+        "CHEMBL337365",
+        "CHEMBL65219",
+        "CHEMBL457155",
+        "CHEMBL324413",
+        "CHEMBL77215",
+        "CHEMBL75255"
+      ],
+      "units": "",
+      "value": 0.4
+    },
+    "property_vegfr2_top15_mean_mw": {
+      "derivation": "mean RDKit MolWt over the top-15 VEGFR2 compounds",
+      "support": [
+        "CHEMBL195218",
+        "CHEMBL179165",
+        "CHEMBL368252",
+        "CHEMBL369760",
+        "CHEMBL426047",
+        "CHEMBL179522",
+        "CHEMBL180331",
+        "CHEMBL279351",
+        "CHEMBL179227",
+        "CHEMBL362634",
+        "CHEMBL179698",
+        "CHEMBL360526"
+      ],
+      "units": "g/mol",
+      "value": 469.1915333333335
+    },
+    "quality_ache_nonstandard_ic50_units": {
+      "derivation": "count of CHEMBL220 IC50 rows whose units are not nM or uM; units present: ['', 'M', 'mM']",
+      "support": [
+        "72128",
+        "72135",
+        "73143",
+        "73147",
+        "74190",
+        "74194",
+        "75262",
+        "77570",
+        "78619",
+        "79743",
+        "82059",
+        "82066"
+      ],
+      "units": "",
+      "value": 103
+    },
+    "quality_ache_validity_flagged_rows": {
+      "derivation": "count of CHEMBL220 rows with a non-empty data_validity_comment",
+      "support": [
+        "72128",
+        "73147",
+        "74194",
+        "75262",
+        "77570",
+        "79743",
+        "82059",
+        "82066",
+        "84152",
+        "85117",
+        "87149",
+        "88189"
+      ],
+      "units": "",
+      "value": 119
+    },
+    "quality_egfr_censored_count": {
+      "derivation": "count of CHEMBL203 IC50/Ki/Kd/EC50 rows whose relation is an inequality",
+      "support": [
+        "34045",
+        "34046",
+        "34047",
+        "34048",
+        "41224",
+        "41225",
+        "42432",
+        "47286",
+        "51818",
+        "52480",
+        "52481",
+        "54405"
+      ],
+      "units": "",
+      "value": 256
+    },
+    "quality_egfr_most_potent_trustworthy_ic50": {
+      "derivation": "minimum nM value among unflagged CHEMBL203 IC50 equality rows; the unfiltered minimum is 0.006 nM",
+      "support": [
+        "187807",
+        "CHEMBL29197"
+      ],
+      "units": "nM",
+      "value": 0.025
+    },
+    "quality_herg_log_scale_rows": {
+      "derivation": "count of CHEMBL240 rows whose type is one of ['pIC50', 'Log IC50', '-Log IC50', 'Log IC50(nM)', 'Log Ki']",
+      "support": [
+        "1028643",
+        "1029991",
+        "1029992",
+        "1029993",
+        "1031111",
+        "1031112",
+        "1031113",
+        "1032353",
+        "1033547",
+        "1033548",
+        "1033549",
+        "1036238"
+      ],
+      "units": "",
+      "value": 174
+    },
+    "quality_herg_um_share_of_ic50": {
+      "derivation": "234 uM rows out of 415 IC50 rows",
+      "support": [
+        "305156",
+        "305157",
+        "305244",
+        "305245",
+        "306561",
+        "306562",
+        "307855",
+        "307863",
+        "309301",
+        "310549",
+        "313238",
+        "314576"
+      ],
+      "units": "",
+      "value": 0.563855421686747
+    },
+    "quality_pooled_vs_equality_median_src": {
+      "derivation": "pooled median 3300 nM minus equality median 1300 nM",
+      "support": [
+        "32334",
+        "40692",
+        "41985",
+        "49411",
+        "51885",
+        "53295",
+        "60799",
+        "62145",
+        "66112",
+        "72283",
+        "72284",
+        "72318"
+      ],
+      "units": "nM",
+      "value": 2000.0
+    },
+    "quality_src_median_ic50_nm": {
+      "derivation": "median of 916 CHEMBL267 IC50 equality rows after conversion to nM",
+      "support": [
+        "40692",
+        "41985",
+        "49411",
+        "51885",
+        "53295",
+        "60799",
+        "62145",
+        "66112",
+        "72283",
+        "72284",
+        "72318",
+        "73283"
+      ],
+      "units": "nM",
+      "value": 1300.0
+    },
+    "quality_vegfr2_censored_only_compounds": {
+      "derivation": "1010 compounds have a CHEMBL279 IC50 row, 843 of them have a usable equality row",
+      "support": [
+        "CHEMBL102301",
+        "CHEMBL105436",
+        "CHEMBL106966",
+        "CHEMBL115220",
+        "CHEMBL118258",
+        "CHEMBL120185",
+        "CHEMBL124660",
+        "CHEMBL125898",
+        "CHEMBL131577",
+        "CHEMBL142425",
+        "CHEMBL151948",
+        "CHEMBL172973"
+      ],
+      "units": "",
+      "value": 167
+    }
+  },
+  "chembl_db_version": "ChEMBL_37",
+  "generated_utc": "2026-12-17",
+  "snapshot_rows": 9600
+}

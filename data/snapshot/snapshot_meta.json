@@ -1,0 +1,27 @@
+{
+  "chembl_db_version": "ChEMBL_37",
+  "chembl_release_date": "2026-05-01",
+  "downloaded_utc": "2026-12-17",
+  "kept_measurement_types": [
+    "IC50",
+    "Ki",
+    "Kd",
+    "EC50",
+    "Inhibition"
+  ],
+  "license": "Creative Commons Attribution-Share Alike 3.0 Unported (CC BY-SA 3.0)",
+  "n_activity_rows": 9600,
+  "rows_per_target_cap": 1200,
+  "source": "ChEMBL web services",
+  "source_url": "https://www.ebi.ac.uk/chembl/api/data",
+  "targets": [
+    "CHEMBL203",
+    "CHEMBL1824",
+    "CHEMBL279",
+    "CHEMBL267",
+    "CHEMBL204",
+    "CHEMBL220",
+    "CHEMBL240",
+    "CHEMBL233"
+  ]
+}

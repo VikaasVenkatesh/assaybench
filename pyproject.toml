@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "assaybench"
+version = "0.1.0"
+description = "A Gymnasium-style environment for multi-step drug-discovery data tasks solved by LLM agents."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Vikaas Venkatesh" }]
+dependencies = [
+  "gymnasium==1.2.1",
+  "pandas==3.1.2",
+  "numpy==2.5.5",
+  "rdkit==2025.3.6",
+  "requests==2.34.2",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic==2.22.0"]
+openai = ["openai>=1.0"]
+dev = [
+  "pytest==9.2.0",
+  "mypy==2.5.0",
+  "ruff==0.17.7",
+  "pandas-stubs",
+  "types-requests",
+]
+
+[project.scripts]
+assaybench = "assaybench.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["assaybench*", "tasks*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+plugins = []
+
+[[tool.mypy.overrides]]
+module = ["gymnasium.*", "anthropic.*", "openai.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# RDKit ships no type information for its C extension modules, so following the
+# imports turns every descriptor call into a false positive.
+module = ["rdkit.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
